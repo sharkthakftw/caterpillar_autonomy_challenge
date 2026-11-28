@@ -1,12 +1,14 @@
 // empty to log commands to the browser console
-export const API_BASE_URL = "";
+const API_BASE_URL = "";
 
-export const COMMAND_ENDPOINT = "/api/command";
+const COMMAND_ENDPOINT = "/api/command";
 
 // command is re-sent at this interval on button hold
-export const HEARTBEAT_MS = 100;
+const HEARTBEAT_MS = 100;
 
-export const STREAM_URL = "";
+const CLICK_PULSE_MS = 150;
+
+const STREAM_URL = "";
 
 /**
  * Send a command to the Pi.
@@ -103,18 +105,17 @@ function releaseAllDrive() {
 }
 
 function initControls() {
-  // mouse / touch / pen
+  // mouse
   document.querySelectorAll("button[data-command]").forEach((btn) => {
     const command = btn.dataset.command;
-    btn.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      btn.setPointerCapture(e.pointerId); // so release still fires if the pointer drifts off
+    btn.addEventListener("click", () => {
+      btn.blur();
+      if (held.has(command)) return;
       press(command);
+      setTimeout(() => release(command), CLICK_PULSE_MS);
     });
-    btn.addEventListener("pointerup", () => release(command));
-    btn.addEventListener("pointercancel", () => release(command));
-    btn.addEventListener("contextmenu", (e) => e.preventDefault());
   });
+
 
   // keyboard
   window.addEventListener("keydown", (e) => {

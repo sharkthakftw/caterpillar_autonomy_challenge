@@ -89,6 +89,7 @@ html, body {
   -webkit-user-select: none;
 }
 .btn kbd { font: inherit; font-size: 0.8rem; font-weight: 400; color: var(--muted); }
+.btn:hover { border-color: var(--muted); }
 .btn.active { background: var(--accent); border-color: var(--accent); color: #14161a; }
 .btn.active kbd { color: #14161a; }
 
