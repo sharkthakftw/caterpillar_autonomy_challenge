@@ -1,5 +1,5 @@
-// empty to log commands to the browser console
-const API_BASE_URL = "";
+// const API_BASE_URL = "http://PI_IP:8000";
+const STREAM_URL = "http://localhost:8889/cam/whep";
 
 const COMMAND_ENDPOINT = "/api/command";
 
@@ -7,8 +7,6 @@ const COMMAND_ENDPOINT = "/api/command";
 const HEARTBEAT_MS = 100;
 
 const CLICK_PULSE_MS = 150;
-
-const STREAM_URL = "";
 
 /**
  * Send a command to the Pi.
@@ -48,14 +46,23 @@ function setStatus(state) {
   statusEl.title = STATUS_TITLES[state];
 }
 
-// video
-function initVideo(container) {
+async function initVideo(container) {
   if (!STREAM_URL) return; // placeholder text stays visible
-
-  const img = document.createElement("img");
-  img.src = STREAM_URL;
-  img.alt = "Rover camera";
-  container.replaceChildren(img);
+  const pc = new RTCPeerConnection();
+  pc.addTransceiver("video", { direction: "recvonly" });
+  pc.ontrack = (e) => {
+    const v = document.createElement("video");
+    v.autoplay = v.muted = v.playsInline = true;
+    v.srcObject = e.streams[0];
+    container.replaceChildren(v);
+  };
+  await pc.setLocalDescription(await pc.createOffer());
+  const res = await fetch(STREAM_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/sdp" },
+    body: pc.localDescription.sdp,
+  });
+  await pc.setRemoteDescription({ type: "answer", sdp: await res.text() });
 }
 
 // controls
