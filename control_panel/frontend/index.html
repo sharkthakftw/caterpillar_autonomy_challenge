@@ -1,41 +1,47 @@
+
 <!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Control panel</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
 
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Control panel</title>
-  <link rel="stylesheet" href="style.css">
-</head>
+  <body>
+    <main class="layout">
+      <span
+        class="status"
+        id="status"
+        data-state="idle"
+        title="Rover API: not connected"
+      ></span>
 
-<body>
-  <main class="layout">
-    <span class="status" id="status" data-state="idle" title="Rover API: not connected"></span>
+      <section class="video" id="video" aria-label="Rover camera">
+        <p class="placeholder">no stream configured</p>
+      </section>
 
-    <section class="video" id="video" aria-label="Rover camera">
-      <p class="placeholder">no stream configured</p>
-    </section>
+      <nav class="dock" aria-label="Controls">
+        <div class="group" role="group" aria-label="Drive">
+          <button class="btn" data-command="up">Up <kbd>W</kbd></button>
+          <button class="btn" data-command="down">Down <kbd>S</kbd></button>
+          <button class="btn" data-command="left">Left <kbd>A</kbd></button>
+          <button class="btn" data-command="right">Right <kbd>D</kbd></button>
+          <button class="btn brake" data-command="brake">
+            Brake <kbd>Space</kbd>
+          </button>
+        </div>
 
-    <nav class="dock" aria-label="Controls">
-      <div class="group" role="group" aria-label="Drive">
-        <button class="btn" data-command="up">Up <kbd>W</kbd></button>
-        <button class="btn" data-command="down">Down <kbd>S</kbd></button>
-        <button class="btn" data-command="left">Left <kbd>A</kbd></button>
-        <button class="btn" data-command="right">Right <kbd>D</kbd></button>
-        <button class="btn brake" data-command="brake">Brake <kbd>Space</kbd></button>
-      </div>
+        <div class="divider" aria-hidden="true"></div>
 
-      <div class="divider" aria-hidden="true"></div>
+        <div class="group" role="group" aria-label="Tool">
+          <button class="btn" data-command="dig">Dig <kbd>J</kbd></button>
+          <button class="btn" data-command="dump">Dump <kbd>K</kbd></button>
+          <button class="btn" data-command="neutral">Neutral <kbd>L</kbd></button>
+        </div>
+      </nav>
+    </main>
 
-      <div class="group" role="group" aria-label="Tool">
-        <button class="btn" data-command="dig">Dig <kbd>J</kbd></button>
-        <button class="btn" data-command="dump">Dump <kbd>K</kbd></button>
-        <button class="btn" data-command="neutral">Neutral <kbd>L</kbd></button>
-      </div>
-    </nav>
-
-  </main>
-  <script src="main.js" defer></script>
-</body>
-
+    <script src="main.js" defer></script>
+  </body>
 </html>
