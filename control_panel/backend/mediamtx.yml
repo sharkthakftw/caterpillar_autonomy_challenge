@@ -1,0 +1,15 @@
+# Only WebRTC output needed
+rtsp: no
+rtmp: no
+hls: no
+srt: no
+
+webrtc: yes
+webrtcAddress: :8889
+webrtcLocalUDPAddress: :8189
+webrtcAdditionalHosts: [192.168.1.4]
+
+paths:
+  rover:
+    # listen for raw MPEG-TS over UDP on port 9000
+    source: udp+mpegts://0.0.0.0:9000

@@ -32,13 +32,18 @@ body {
   height: 100%;
   padding: var(--gap);
   display: grid;
-  grid-template-columns: 1fr;
-  grid-template-rows: 1fr auto;
+  grid-template-columns: 1fr auto; /* video | right tool panel */
+  grid-template-rows: 1fr auto; /* video | bottom dock */
+  grid-template-areas:
+    "video side"
+    "dock  side";
   gap: var(--gap);
 }
 
 .video {
+  grid-area: video;
   min-height: 0;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -47,7 +52,8 @@ body {
   border-radius: 6px;
   overflow: hidden;
 }
-.video img {
+.video img,
+.video video {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -60,6 +66,7 @@ body {
 }
 
 .dock {
+  grid-area: dock;
   justify-self: center;
   display: flex;
   gap: 0.5rem;
@@ -80,6 +87,28 @@ body {
   margin: 0.25rem 0.5rem;
   background: var(--border);
 }
+.divider.horizontal {
+  width: auto;
+  height: 1px;
+  margin: 0.5rem 0.25rem;
+}
+
+/* floating tool panel on the right */
+.side-panel {
+  grid-area: side;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem;
+  background: var(--panel);
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.side-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
 
 .status {
   position: fixed;
@@ -90,6 +119,17 @@ body {
   border-radius: 50%;
   background: var(--muted);
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6);
+}
+.link-info {
+  position: fixed;
+  top: 1.3rem;
+  right: 2.7rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+.btn {
+  touch-action: none; /* hold buttons: no scroll/zoom stealing the pointer */
 }
 .status[data-state="ok"] {
   background: var(--ok);
@@ -133,6 +173,15 @@ body {
 }
 .btn.active kbd {
   color: #14161a;
+}
+
+.btn.wide {
+  width: 7.5rem; /* fits "Shoulder Down" on one line */
+  white-space: nowrap;
+}
+
+.btn.pause {
+  border-color: var(--accent);
 }
 
 .btn.brake {

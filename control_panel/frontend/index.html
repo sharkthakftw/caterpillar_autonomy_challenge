@@ -10,11 +10,12 @@
 
   <body>
     <main class="layout">
+      <span class="link-info" id="link-info">backend offline</span>
       <span
         class="status"
         id="status"
         data-state="idle"
-        title="Rover API: not connected"
+        title="backend offline"
       ></span>
 
       <section class="video" id="video" aria-label="Rover camera">
@@ -34,12 +35,25 @@
 
         <div class="divider" aria-hidden="true"></div>
 
-        <div class="group" role="group" aria-label="Tool">
+        <div class="group" role="group" aria-label="Arm">
+          <button class="btn wide" data-command="shoulder_up">Shoulder Up <kbd>↑</kbd></button>
+          <button class="btn wide" data-command="shoulder_down">Shoulder Down <kbd>↓</kbd></button>
+          <button class="btn wide" data-command="wrist_up">Wrist Up <kbd>←</kbd></button>
+          <button class="btn wide" data-command="wrist_down">Wrist Down <kbd>→</kbd></button>
+        </div>
+      </nav>
+
+      <aside class="side-panel" aria-label="Tool">
+        <div class="side-group" role="group" aria-label="Tool">
           <button class="btn" data-command="dig">Dig <kbd>J</kbd></button>
           <button class="btn" data-command="dump">Dump <kbd>K</kbd></button>
           <button class="btn" data-command="neutral">Neutral <kbd>L</kbd></button>
         </div>
-      </nav>
+
+        <div class="divider horizontal" aria-hidden="true"></div>
+
+        <button class="btn pause" data-command="pause">Pause <kbd>P</kbd></button>
+      </aside>
     </main>
 
     <script src="main.js" defer></script>

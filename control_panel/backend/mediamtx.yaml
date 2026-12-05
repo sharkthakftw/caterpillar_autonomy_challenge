@@ -1,7 +1,0 @@
-webrtcAllowOrigin: '*'
-webrtcAdditionalHosts: [PI_IP]
-paths:
-  rover_cam:                                  # ffmpeg publishes here (test only)
-  cam:
-    source: rtsp://127.0.0.1:8554/rover_cam
-    sourceOnDemand: yes
