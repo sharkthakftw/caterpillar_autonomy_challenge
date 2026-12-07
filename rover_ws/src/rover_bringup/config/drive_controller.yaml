@@ -12,7 +12,7 @@ drive_controller:
     max_angular: 1.0        # angular.z (+ = turn left)
     turn_gain: 1.0          # <1 = gentler turns, >1 = sharper
 
-    max_output: 0.6         # speed cap 0..1 (start low while testing!)
+    max_output: 1.0         # speed cap 0..1 (start low while testing!)
     deadband: 0.05          # |left/right| below this -> exactly stop
 
     # rate limits on each side's output, in "full scale per second" (0 = unlimited)

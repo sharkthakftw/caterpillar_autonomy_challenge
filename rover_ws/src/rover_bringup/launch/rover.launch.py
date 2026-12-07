@@ -2,7 +2,7 @@
 
     ros2 launch rover_bringup rover.launch.py
     ros2 launch rover_bringup rover.launch.py dry_run:=true          # no I2C, logs pulses
-    ros2 launch rover_bringup rover.launch.py video_host:=192.168.1.7   # laptop IP changed
+    ros2 launch rover_bringup rover.launch.py video_host:=192.168.0.100   # laptop IP changed
     ros2 launch rover_bringup rover.launch.py video:=false           # control only
     ros2 launch rover_bringup rover.launch.py config_dir:=/home/dev/rover_config
 """
@@ -66,7 +66,7 @@ def generate_launch_description():
         # ---- camera stream (separate process, not a ROS node)
         DeclareLaunchArgument("video", default_value="true",
                               description="start the camera UDP stream"),
-        DeclareLaunchArgument("video_host", default_value="192.168.1.4",
+        DeclareLaunchArgument("video_host", default_value="192.168.0.100",
                               description="laptop IP running MediaMTX"),
         DeclareLaunchArgument("video_port", default_value="9000"),
         DeclareLaunchArgument("video_device", default_value="/dev/v4l/by-id/usb-NOVATEK_DEMO1_966800000000100-video-index0",

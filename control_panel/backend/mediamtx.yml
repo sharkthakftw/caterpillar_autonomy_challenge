@@ -7,7 +7,7 @@ srt: no
 webrtc: yes
 webrtcAddress: :8889
 webrtcLocalUDPAddress: :8189
-webrtcAdditionalHosts: [192.168.1.4]
+webrtcAdditionalHosts: [192.168.0.100]
 
 paths:
   rover:
