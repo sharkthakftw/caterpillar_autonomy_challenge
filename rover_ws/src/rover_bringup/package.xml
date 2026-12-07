@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>rover_bringup</name>
+  <version>0.1.0</version>
+  <description>Launch file and parameter files for the rover control stack</description>
+  <maintainer email="aviralshastri01042005@gmail.com">dev</maintainer>
+  <license>BSD</license>
+
+  <exec_depend>drive_controller</exec_depend>
+  <exec_depend>arm_controller</exec_depend>
+  <exec_depend>rover_hardware</exec_depend>
+  <exec_depend>rover_teleop</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

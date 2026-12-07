@@ -1,0 +1,74 @@
+# ============================================================================
+# arm_controller - hardware independent (no channels here, see hardware_interface.yaml)
+# All angles in DEGREES. Every per-joint list follows the order of joint_names.
+# ============================================================================
+arm_controller:
+  ros__parameters:
+    rate_hz: 50.0               # joint commands published at this fixed rate
+    status_rate_hz: 10.0
+
+    num_joints: 2
+    joint_names: ["shoulder", "wrist"]
+
+    min_deg: [0.0, 0.0]         # software limits - jog and sequences never go outside
+    max_deg: [180.0, 180.0]     # (tighten these to what your arm can physically reach)
+    init_deg: [180.0, 180.0]      # pose published at startup
+    jog_speed_dps: [30.0, 45.0] # degrees/second while an arrow key is held
+    jog_timeout_s: 0.3          # no /arm/jog for this long -> joints hold
+
+    smoothing: "quintic"        # quintic | cubic | linear  (curve used inside sequence steps)
+    default_step_duration_s: 2.0
+    startup_sequence: ""        # e.g. "neutral" to run it once at startup; "" = none
+
+    # ------------------------------------------------------------------------
+    # SEQUENCES  (run with: ros2 service call /arm_controller/run_sequence
+    #             rover_interfaces/srv/RunSequence "{name: dig}")
+    #
+    # sequences.<name>.step_<n>:
+    #   <joint>: angle        target for that joint. LEAVE A JOINT OUT -> it holds still
+    #   duration: s           move time for this step (default: default_step_duration_s)
+    #   <joint>_duration: s   optional per-joint override
+    #   delay: s              hold after arriving, before the next step
+    # Steps run in numeric order (step_2 before step_10). Add as many as you like.
+    # The web UI buttons call "dig", "dump" and "neutral" (renamable in teleop.yaml).
+    # ------------------------------------------------------------------------
+    sequences:
+      # values carried over from the old Airawat config.yaml
+      neutral:
+        step_1:
+          shoulder: 180.0
+          wrist: 180.0
+          duration: 5.0
+          delay: 1.0
+
+      dig:
+        step_1:
+          shoulder: 70.0
+          wrist: 0.0
+          duration: 2.0
+          delay: 1.0
+        step_2:
+          shoulder: 60.0
+          wrist: 20.0
+          duration: 2.0
+          delay: 1.0
+        step_3:
+          shoulder: 90.0
+          wrist: 90.0
+          duration: 1.0
+
+      dump:
+        step_1:
+          shoulder: 50.0
+          wrist: 0.0
+          duration: 2.0
+
+      # Example of holding a joint: wrist is not listed in step_1, so it stays put
+      # while the shoulder lifts; step_2 then moves only the wrist.
+      # tuck:
+      #   step_1:
+      #     shoulder: 150.0
+      #     duration: 2.0
+      #   step_2:
+      #     wrist: 170.0
+      #     duration: 1.5

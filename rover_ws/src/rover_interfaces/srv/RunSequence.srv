@@ -1,0 +1,7 @@
+# Start a sequence defined in arm_controller's params (e.g. "dig", "dump", "neutral").
+# Returns immediately: success means "accepted and started", not "finished".
+# Watch /arm/status to see progress.
+string name
+---
+bool success
+string message

@@ -1,0 +1,25 @@
+# ============================================================================
+# teleop_bridge - UDP from the laptop backend -> ROS topics
+# ============================================================================
+teleop_bridge:
+  ros__parameters:
+    listen_ip: "0.0.0.0"
+    listen_port: 9100           # must match the backend's --rover-port
+    rate_hz: 50.0               # /cmd_vel and /arm/jog published at this fixed rate
+    link_timeout_s: 0.25        # no valid packet for this long -> stop everything
+    status_rate_hz: 10.0        # status packets back to the laptop
+    dscp: 46                    # "EF" priority on outgoing packets (0 = off)
+
+    max_linear: 1.0             # full forward key -> linear.x = this
+    max_angular: 1.0            # full turn key    -> angular.z = this
+
+    jog_joints: ["shoulder", "wrist"]   # joint names for the [shoulder, wrist] packet fields
+
+    # web UI tool button -> arm_controller sequence name
+    tool_sequences:
+      dig: "dig"
+      dump: "dump"
+      neutral: "neutral"
+
+    stop_arm_on_link_loss: true # link lost while a sequence runs -> arm freezes
+    arm_controller_name: "/arm_controller"

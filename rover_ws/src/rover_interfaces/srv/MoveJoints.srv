@@ -1,0 +1,8 @@
+# Move some joints to absolute angles (degrees) over a duration.
+# Joints not listed hold their current angle. Returns immediately once accepted.
+string[] names
+float64[] angles
+float64 duration
+---
+bool success
+string message

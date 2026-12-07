@@ -1,0 +1,26 @@
+# ============================================================================
+# drive_controller - differential mixer, hardware independent
+# /cmd_vel (Twist) -> left/right -> ramp -> ESC pulse widths on /drive/command
+# ============================================================================
+drive_controller:
+  ros__parameters:
+    rate_hz: 50.0           # /drive/command published at this fixed rate
+    cmd_timeout_s: 0.3      # no /cmd_vel for this long -> target 0 (stop)
+
+    # Twist values that mean "full" (teleop sends -1..1, so 1.0 here)
+    max_linear: 1.0         # linear.x
+    max_angular: 1.0        # angular.z (+ = turn left)
+    turn_gain: 1.0          # <1 = gentler turns, >1 = sharper
+
+    max_output: 0.6         # speed cap 0..1 (start low while testing!)
+    deadband: 0.05          # |left/right| below this -> exactly stop
+
+    # rate limits on each side's output, in "full scale per second" (0 = unlimited)
+    accel_limit: 2.0        # 0 -> full in 0.5 s
+    decel_limit: 5.0        # full -> 0 in 0.2 s (stopping / reversing)
+
+    pwm:
+      min_us: 1300.0        # full reverse
+      center_us: 1900.0     # stop
+      max_us: 2500.0        # full forward
+      start_offset_us: 0.0  # jump past the ESC's dead zone, e.g. 30 -> first motion at 1530 / 1470
