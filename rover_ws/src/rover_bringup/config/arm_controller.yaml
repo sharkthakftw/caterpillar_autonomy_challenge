@@ -10,9 +10,9 @@ arm_controller:
     num_joints: 2
     joint_names: ["shoulder", "wrist"]
 
-    min_deg: [0.0, 0.0]         # software limits - jog and sequences never go outside
+    min_deg: [0.0, 15.0]        # software limits - jog and sequences never go outside
     max_deg: [180.0, 180.0]     # (tighten these to what your arm can physically reach)
-    init_deg: [180.0, 180.0]      # pose published at startup
+    init_deg: [180.0, 135.0]    # pose published at startup
     jog_speed_dps: [30.0, 45.0] # degrees/second while an arrow key is held
     jog_timeout_s: 0.3          # no /arm/jog for this long -> joints hold
 
@@ -33,42 +33,40 @@ arm_controller:
     # The web UI buttons call "dig", "dump" and "neutral" (renamable in teleop.yaml).
     # ------------------------------------------------------------------------
     sequences:
-      # values carried over from the old Airawat config.yaml
       neutral:
         step_1:
           shoulder: 180.0
-          wrist: 180.0
-          duration: 5.0
+          wrist: 135.0
+          duration: 2.0
           delay: 1.0
 
+      # dig:
+      #   step_1:
+      #     shoulder: 70.0
+      #     wrist: 0.0
+      #     duration: 2.0
+      #     delay: 1.0
+      #   step_2:
+      #     shoulder: 60.0
+      #     wrist: 20.0
+      #     duration: 2.0
+      #     delay: 1.0
+      #   step_3:
+      #     shoulder: 90.0
+      #     wrist: 90.0
+      #     duration: 1.0
       dig:
         step_1:
-          shoulder: 70.0
-          wrist: 0.0
-          duration: 2.0
-          delay: 1.0
+          shoulder: 115.0
+          wrist: 15.0
         step_2:
-          shoulder: 60.0
-          wrist: 20.0
-          duration: 2.0
-          delay: 1.0
+          wrist: 135.0
         step_3:
-          shoulder: 90.0
-          wrist: 90.0
-          duration: 1.0
+          shoulder: 180.0
+          wrist: 120.0
 
       dump:
         step_1:
-          shoulder: 50.0
-          wrist: 0.0
+          shoulder: 135.0
+          wrist: 15.0
           duration: 2.0
-
-      # Example of holding a joint: wrist is not listed in step_1, so it stays put
-      # while the shoulder lifts; step_2 then moves only the wrist.
-      # tuck:
-      #   step_1:
-      #     shoulder: 150.0
-      #     duration: 2.0
-      #   step_2:
-      #     wrist: 170.0
-      #     duration: 1.5
