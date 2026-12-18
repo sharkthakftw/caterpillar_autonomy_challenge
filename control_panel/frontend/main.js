@@ -262,8 +262,88 @@ function initControls() {
   setInterval(sendState, HEARTBEAT_MS);
 }
 
+// ------------------------------------------------------------------ gamepad
+const PAD_DEADZONE = 0.5;
+
+// standard-mapping button index -> command
+const PAD_BUTTONS = {
+  0: "brake",    // A
+  2: "dig",      // X
+  3: "dump",     // Y
+  1: "neutral",  // B
+  9: "pause",    // Start
+  12: "up",      // d-pad drives too
+  13: "down",
+  14: "left",
+  15: "right",
+};
+
+let padIndex = null;
+const padHeld = new Set(); // commands the gamepad is currently pressing
+
+function padReleaseAll() {
+  for (const c of padHeld) release(c);
+  padHeld.clear();
+}
+
+function pollGamepad() {
+  const pad = padIndex !== null ? navigator.getGamepads()[padIndex] : null;
+  if (pad) {
+    const want = new Set();
+
+    for (const [i, command] of Object.entries(PAD_BUTTONS)) {
+      if (pad.buttons[i]?.pressed) want.add(command);
+    }
+
+    // left stick = drive, right stick = arm (mirrors W/A/S/D and the arrow keys)
+    const [lx, ly, rx, ry] = [0, 1, 2, 3].map((i) => pad.axes[i] ?? 0);
+    if (ly < -PAD_DEADZONE) want.add("up");
+    if (ly > PAD_DEADZONE) want.add("down");
+    if (lx < -PAD_DEADZONE) want.add("left");
+    if (lx > PAD_DEADZONE) want.add("right");
+    if (ry < -PAD_DEADZONE) want.add("shoulder_up");
+    if (ry > PAD_DEADZONE) want.add("shoulder_down");
+    if (rx < -PAD_DEADZONE) want.add("wrist_up");
+    if (rx > PAD_DEADZONE) want.add("wrist_down");
+
+    // edge-detect: tools and pause fire once per press, hold commands stay held
+    for (const c of want) {
+      if (!padHeld.has(c)) {
+        padHeld.add(c);
+        press(c);
+      }
+    }
+    for (const c of [...padHeld]) {
+      if (!want.has(c)) {
+        padHeld.delete(c);
+        release(c);
+      }
+    }
+  }
+  requestAnimationFrame(pollGamepad);
+}
+
+function initGamepad() {
+  window.addEventListener("gamepadconnected", (e) => {
+    if (padIndex === null) padIndex = e.gamepad.index;
+    console.info("[gamepad] connected:", e.gamepad.id);
+  });
+  window.addEventListener("gamepaddisconnected", (e) => {
+    if (e.gamepad.index !== padIndex) return;
+    padIndex = null;
+    padReleaseAll(); // unplugging mid-drive must stop the rover
+  });
+  // keep padHeld in sync with the releaseAll() your blur handler already does
+  window.addEventListener("blur", () => padHeld.clear());
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) padHeld.clear();
+  });
+  requestAnimationFrame(pollGamepad);
+}
+
 // ------------------------------------------------------------------ start
 showStatus(null);
 initControls();
+initGamepad();
 connectBackend();
 initVideo(document.getElementById("video"));
