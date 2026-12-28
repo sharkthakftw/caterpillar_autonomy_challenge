@@ -7,21 +7,21 @@ hardware_interface:
     rate_hz: 50.0               # all channels written at this fixed rate (only changes are sent)
     dry_run: false              # true = no I2C, just log the pulses once a second
 
-    i2c_bus: 6                  # /dev/i2c-<bus>   (check with: i2cdetect -l)
+    i2c_bus: 1                  # /dev/i2c-<bus>   (check with: i2cdetect -l)
     i2c_address: 64             # 0x40 = 64 (default PCA9685 address)
     pwm_frequency_hz: 50.0      # shared by ALL 16 channels; 50 Hz suits servos + ESCs
     oscillator_hz: 25000000.0   # tweak if measured pulse widths are off (chips vary ~±5%)
 
     # ---------------------------------------------------------------- ESCs
     esc:
-      fl_channel: 0
-      fr_channel: 1
-      bl_channel: 2
-      br_channel: 3
+      fl_channel: 5
+      fr_channel: 4
+      bl_channel: 14
+      br_channel: 15
       # flip a wheel whose motor is mounted/wired so "forward" spins it backwards
-      fl_invert: false
+      fl_invert: true
       fr_invert: false
-      bl_invert: false
+      bl_invert: true
       br_invert: false
       min_us: 1300.0
       center_us: 1900.0
@@ -34,7 +34,7 @@ hardware_interface:
     joints:
       num_joints: 2
       names: ["shoulder", "wrist"]
-      channels: [4, 5]
+      channels: [0, 1]
       min_deg: [0.0, 0.0]          # hard limits (keep equal to or wider than arm_controller's)
       max_deg: [180.0, 180.0]
       servo_range_deg: [180.0, 180.0]  # angle the servo sweeps between pulse_min_us and pulse_max_us

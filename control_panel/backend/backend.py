@@ -214,7 +214,7 @@ async def main_async(args):
 
 def main():
     ap = argparse.ArgumentParser(description="Rover control-panel backend (WebSocket -> UDP)")
-    ap.add_argument("--rover-ip", required=True, help="rover (Radxa) IP address")
+    ap.add_argument("--rover-ip", required=True, help="rover IP address")
     ap.add_argument("--rover-port", type=int, default=9100)
     ap.add_argument("--ws-host", default="127.0.0.1", help="keep on localhost")
     ap.add_argument("--ws-port", type=int, default=8765)
