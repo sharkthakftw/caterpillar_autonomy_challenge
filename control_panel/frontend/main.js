@@ -56,7 +56,10 @@ async function initVideo(container) {
     v.play().catch(() => {});
   };
   pc.onconnectionstatechange = () => {
-    if (pc.connectionState === "failed" || pc.connectionState === "disconnected") {
+    if (
+      pc.connectionState === "failed" ||
+      pc.connectionState === "disconnected"
+    ) {
       retry("connection " + pc.connectionState);
     }
   };
@@ -83,8 +86,15 @@ async function initVideo(container) {
 // ------------------------------------------------------------------ controls
 // Hold-type commands: active while the key / mouse button is held down.
 const HOLD = new Set([
-  "up", "down", "left", "right", "brake",
-  "shoulder_up", "shoulder_down", "wrist_up", "wrist_down",
+  "up",
+  "down",
+  "left",
+  "right",
+  "brake",
+  "shoulder_up",
+  "shoulder_down",
+  "wrist_up",
+  "wrist_down",
 ]);
 // One-shot tool commands: each press runs that arm sequence on the rover.
 const TOOLS = new Set(["dig", "dump", "neutral"]);
@@ -108,21 +118,36 @@ const KEYMAP = {
   KeyP: "pause", // toggles
 };
 
-const held = new Set(); // hold-type commands currently down
+const keysHeld = new Set();
+const pointersHeld = new Map();
+let padHeld = new Set();
+const ZERO_AXES = { x: 0, z: 0, shoulder: 0, wrist: 0 };
+let axes = ZERO_AXES;
 let paused = false;
 let tool = { name: "", seq: 0 }; // seq increments per press; the rover acts on a change
 
 /** Full control state. Every message carries everything, so a lost one never matters. */
 function buildState() {
-  const h = (c) => (held.has(c) ? 1 : 0);
+  const held = new Set([...keysHeld, ...pointersHeld.values(), ...padHeld]);
+  function axis(positive, negative, analog) {
+    const pos = held.has(positive);
+    const neg = held.has(negative);
+    return pos || neg ? Number(pos) - Number(neg) : analog;
+  }
+  const brake = held.has("brake");
   return {
     type: "state",
-    drive: { x: h("up") - h("down"), z: h("left") - h("right") },
-    arm: {
-      shoulder: h("shoulder_up") - h("shoulder_down"),
-      wrist: h("wrist_up") - h("wrist_down"),
+    drive: {
+      x: paused || brake ? 0 : axis("up", "down", axes.x),
+      z: paused || brake ? 0 : axis("left", "right", axes.z),
     },
-    brake: held.has("brake"),
+    arm: {
+      shoulder: paused
+        ? 0
+        : axis("shoulder_up", "shoulder_down", axes.shoulder),
+      wrist: paused ? 0 : axis("wrist_up", "wrist_down", axes.wrist),
+    },
+    brake,
     paused,
     tool,
   };
@@ -153,8 +178,8 @@ function connectBackend() {
   ws.onerror = () => ws.close();
 }
 
-function sendState() {
-  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(buildState()));
+function sendState(state = buildState()) {
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(state));
 }
 
 // ------------------------------------------------------------------ status dot
@@ -188,35 +213,36 @@ function setActive(command, on) {
     .forEach((el) => el.classList.toggle("active", on));
 }
 
-function press(command) {
-  if (HOLD.has(command)) {
-    if (held.has(command)) return;
-    held.add(command);
-    setActive(command, true);
-  } else if (TOOLS.has(command)) {
+function updateControls() {
+  const state = buildState();
+  const { drive, arm } = state;
+  setActive("up", drive.x > 0);
+  setActive("down", drive.x < 0);
+  setActive("left", drive.z > 0);
+  setActive("right", drive.z < 0);
+  setActive("shoulder_up", arm.shoulder > 0);
+  setActive("shoulder_down", arm.shoulder < 0);
+  setActive("wrist_up", arm.wrist > 0);
+  setActive("wrist_down", arm.wrist < 0);
+  setActive("brake", state.brake);
+  sendState(state);
+}
+
+function action(command) {
+  if (TOOLS.has(command)) {
     tool = { name: command, seq: (tool.seq + 1) & 0xff };
     setActive(command, true);
     setTimeout(() => setActive(command, false), TAP_MS);
   } else if (command === "pause") {
     paused = !paused;
     setActive("pause", paused);
-  } else {
-    return;
   }
-  sendState();
-}
-
-function release(command) {
-  if (!held.delete(command)) return;
-  setActive(command, false);
-  sendState();
 }
 
 function releaseAll() {
-  if (held.size === 0) return;
-  for (const c of held) setActive(c, false);
-  held.clear();
-  sendState();
+  keysHeld.clear();
+  pointersHeld.clear();
+  resetPad();
 }
 
 function initControls() {
@@ -226,14 +252,20 @@ function initControls() {
       // drive / arm / brake buttons work while the mouse (or finger) is held down
       btn.addEventListener("pointerdown", (e) => {
         btn.setPointerCapture(e.pointerId);
-        press(command);
+        pointersHeld.set(e.pointerId, command);
+        updateControls();
       });
-      const up = () => release(command);
+      const up = (e) => {
+        if (pointersHeld.delete(e.pointerId)) updateControls();
+      };
       btn.addEventListener("pointerup", up);
       btn.addEventListener("pointercancel", up);
       btn.addEventListener("lostpointercapture", up);
     } else {
-      btn.addEventListener("click", () => press(command));
+      btn.addEventListener("click", () => {
+        action(command);
+        updateControls();
+      });
     }
     // keep keyboard focus off the buttons so Space / arrows never "click" them
     btn.addEventListener("focus", () => btn.blur());
@@ -244,13 +276,15 @@ function initControls() {
     if (!command) return;
     e.preventDefault();
     if (e.repeat) return;
-    press(command);
+    if (HOLD.has(command)) keysHeld.add(command);
+    else action(command);
+    updateControls();
   });
   window.addEventListener("keyup", (e) => {
     const command = KEYMAP[e.code];
     if (!command) return;
     e.preventDefault();
-    release(command);
+    if (keysHeld.delete(command)) updateControls();
   });
 
   // never leave a key "stuck" down if the page loses focus
@@ -263,64 +297,78 @@ function initControls() {
 }
 
 // ------------------------------------------------------------------ gamepad
-const PAD_DEADZONE = 0.5;
+const PAD_DEADZONE = 0.15;
+
+function stick(value, steering = false) {
+  if (!Number.isFinite(value) || Math.abs(value) <= PAD_DEADZONE) return 0;
+  const magnitude =
+    (Math.min(1, Math.abs(value)) - PAD_DEADZONE) / (1 - PAD_DEADZONE);
+  // Blend in a cubic response for finer steering near center.
+  const output = steering ? 0.7 * magnitude + 0.3 * magnitude ** 3 : magnitude;
+  // Match UDP precision so sub-percent jitter doesn't trigger extra packets.
+  return (Math.sign(value) * Math.round(output * 100)) / 100;
+}
 
 // standard-mapping button index -> command
 const PAD_BUTTONS = {
-  0: "brake",    // A
-  2: "dig",      // X
-  3: "dump",     // Y
-  1: "neutral",  // B
-  9: "pause",    // Start
-  12: "up",      // d-pad drives too
+  0: "brake", // A
+  2: "dig", // X
+  3: "dump", // Y
+  1: "neutral", // B
+  9: "pause", // Start
+  12: "up", // d-pad drives too
   13: "down",
   14: "left",
   15: "right",
 };
 
 let padIndex = null;
-const padHeld = new Set(); // commands the gamepad is currently pressing
+let needsNeutral = false;
 
-function padReleaseAll() {
-  for (const c of padHeld) release(c);
+function resetPad() {
   padHeld.clear();
+  axes = ZERO_AXES;
+  needsNeutral = true;
+  updateControls();
+}
+
+function readPad(pad) {
+  const next = new Set();
+  for (const [i, command] of Object.entries(PAD_BUTTONS)) {
+    if (pad.buttons[i]?.pressed) next.add(command);
+  }
+  const nextAxes = {
+    x: stick(-pad.axes[1]),
+    z: stick(-pad.axes[0], true),
+    shoulder: stick(-pad.axes[3]),
+    wrist: stick(-pad.axes[2]),
+  };
+  if (needsNeutral) {
+    if (!next.size && !Object.values(nextAxes).some(Boolean))
+      needsNeutral = false;
+    return;
+  }
+  const pressed = [...next].filter((c) => !padHeld.has(c));
+  if (
+    !pressed.length &&
+    next.size === padHeld.size &&
+    Object.keys(nextAxes).every((k) => nextAxes[k] === axes[k])
+  )
+    return;
+
+  // Publish one consistent snapshot, including simultaneous brake and stick changes.
+  axes = nextAxes;
+  padHeld = next;
+  for (const command of pressed) action(command);
+  updateControls();
 }
 
 function pollGamepad() {
-  const pad = padIndex !== null ? navigator.getGamepads()[padIndex] : null;
-  if (pad) {
-    const want = new Set();
-
-    for (const [i, command] of Object.entries(PAD_BUTTONS)) {
-      if (pad.buttons[i]?.pressed) want.add(command);
-    }
-
-    // left stick = drive, right stick = arm (mirrors W/A/S/D and the arrow keys)
-    const [lx, ly, rx, ry] = [0, 1, 2, 3].map((i) => pad.axes[i] ?? 0);
-    if (ly < -PAD_DEADZONE) want.add("up");
-    if (ly > PAD_DEADZONE) want.add("down");
-    if (lx < -PAD_DEADZONE) want.add("left");
-    if (lx > PAD_DEADZONE) want.add("right");
-    if (ry < -PAD_DEADZONE) want.add("shoulder_up");
-    if (ry > PAD_DEADZONE) want.add("shoulder_down");
-    if (rx < -PAD_DEADZONE) want.add("wrist_up");
-    if (rx > PAD_DEADZONE) want.add("wrist_down");
-
-    // edge-detect: tools and pause fire once per press, hold commands stay held
-    for (const c of want) {
-      if (!padHeld.has(c)) {
-        padHeld.add(c);
-        press(c);
-      }
-    }
-    for (const c of [...padHeld]) {
-      if (!want.has(c)) {
-        padHeld.delete(c);
-        release(c);
-      }
-    }
-  }
   requestAnimationFrame(pollGamepad);
+  if (padIndex === null || document.hidden || !document.hasFocus()) return;
+  const pad = navigator.getGamepads()[padIndex];
+  if (pad?.connected) readPad(pad);
+  else if (!needsNeutral) resetPad();
 }
 
 function initGamepad() {
@@ -331,12 +379,7 @@ function initGamepad() {
   window.addEventListener("gamepaddisconnected", (e) => {
     if (e.gamepad.index !== padIndex) return;
     padIndex = null;
-    padReleaseAll(); // unplugging mid-drive must stop the rover
-  });
-  // keep padHeld in sync with the releaseAll() your blur handler already does
-  window.addEventListener("blur", () => padHeld.clear());
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) padHeld.clear();
+    resetPad();
   });
   requestAnimationFrame(pollGamepad);
 }
