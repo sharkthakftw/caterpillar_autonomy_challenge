@@ -128,8 +128,9 @@ let padHeld = new Set();
 const ZERO_AXES = { x: 0, z: 0, shoulder: 0, wrist: 0 };
 let axes = ZERO_AXES;
 let paused = false;
+// Send a center target with the initial state on every page load.
 let cameraAngle = 90;
-let cameraCommand = null;
+let cameraCommand = 90;
 let tool = { name: "", seq: 0 }; // seq increments per press; the rover acts on a change
 
 /** Full control state. Every message carries everything, so a lost one never matters. */
@@ -237,6 +238,11 @@ function updateControls() {
   sendState(state);
 }
 
+function updateCameraControls() {
+  document.getElementById("camera-angle").textContent =
+    `Target: ${cameraAngle - 90}°`;
+}
+
 function action(command) {
   if (CAMERA.has(command)) {
     if (paused) return;
@@ -248,8 +254,7 @@ function action(command) {
             Math.min(180, cameraAngle + (command === "camera_left" ? -45 : 45)),
           );
     cameraCommand = cameraAngle;
-    document.getElementById("camera-angle").textContent =
-      `Target: ${cameraAngle - 90}°`;
+    updateCameraControls();
     return;
   }
   if (TOOLS.has(command)) {
@@ -414,6 +419,7 @@ function initGamepad() {
 
 // ------------------------------------------------------------------ start
 showStatus(null);
+updateCameraControls();
 initControls();
 initGamepad();
 connectBackend();
