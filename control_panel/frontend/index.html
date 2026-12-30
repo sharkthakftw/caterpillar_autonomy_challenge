@@ -4,18 +4,19 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Control panel</title>
-    <link rel="stylesheet" href="style.css?v=camera-press-3" />
+    <link rel="stylesheet" href="style.css?v=connection-status-9" />
   </head>
 
   <body>
     <main class="layout">
-      <span class="link-info" id="link-info">backend offline</span>
-      <span
-        class="status"
-        id="status"
-        data-state="idle"
-        title="backend offline"
-      ></span>
+      <section class="connection-bar" aria-label="Connection status">
+        <div class="connection-badges">
+          <span class="connection-badge" id="backend-status" data-state="connecting">Backend: connecting</span>
+          <span class="connection-badge" id="rover-status" data-state="error">Rover: unknown</span>
+          <span class="connection-badge" id="video-status" data-state="connecting">Video: Connecting</span>
+        </div>
+        <p id="connection-message" role="status">Controls unavailable—connecting to backend.</p>
+      </section>
 
       <aside class="camera-panel" aria-label="Camera pan">
         <div class="side-group">
@@ -83,6 +84,6 @@
       </aside>
     </main>
 
-    <script src="main.js?v=camera-autocenter-5" defer></script>
+    <script src="main.js?v=connection-status-6" defer></script>
   </body>
 </html>

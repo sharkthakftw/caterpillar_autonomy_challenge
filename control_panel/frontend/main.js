@@ -34,50 +34,85 @@ function waitForIceGathering(pc, timeoutMs = 2000) {
 const RETRY_MS = 2000;
 
 async function initVideo(container) {
-  if (!STREAM_URL) return; // placeholder text stays visible
-
-  const pc = new RTCPeerConnection();
+  if (!STREAM_URL) {
+    setVideoStatus("offline", "Not configured");
+    return;
+  }
+  setVideoStatus("connecting", "connecting");
+  let pc;
   let retrying = false;
+  let video = null;
+  let frameHandle = null;
+  let lastFrame = performance.now();
+  let receivedFrame = false;
+  let lastDecoded = 0;
+  const abort = new AbortController();
   const retry = (why) => {
     if (retrying) return;
     retrying = true;
+    clearInterval(watchdog);
+    abort.abort();
+    if (frameHandle !== null) video?.cancelVideoFrameCallback(frameHandle);
+    setVideoStatus("error", "retrying");
     console.warn("[video]", why, "- retrying in", RETRY_MS, "ms");
     showVideoMessage(container, "stream offline – retrying…");
-    pc.close();
+    pc?.close();
     setTimeout(() => initVideo(container), RETRY_MS);
   };
-
-  pc.addTransceiver("video", { direction: "recvonly" });
-  pc.ontrack = (e) => {
-    const v = document.createElement("video");
-    v.autoplay = v.muted = v.playsInline = true;
-    v.srcObject = e.streams[0] ?? new MediaStream([e.track]);
-    container.replaceChildren(v);
-    v.play().catch(() => {});
+  const frameReceived = () => {
+    if (retrying) return;
+    lastFrame = performance.now();
+    receivedFrame = true;
+    setVideoStatus("ok", "Live");
   };
-  pc.onconnectionstatechange = () => {
-    if (
-      pc.connectionState === "failed" ||
-      pc.connectionState === "disconnected"
-    ) {
-      retry("connection " + pc.connectionState);
+  const watchdog = setInterval(() => {
+    // Older browsers: decoded-frame counts still detect a frozen stream.
+    if (video && !video.requestVideoFrameCallback) {
+      const decoded = video.getVideoPlaybackQuality?.().totalVideoFrames ?? 0;
+      if (decoded > lastDecoded) frameReceived();
+      lastDecoded = decoded;
     }
-  };
-
+    if (performance.now() - lastFrame > (receivedFrame ? 3000 : 10000)) {
+      retry(receivedFrame ? "no video frames" : "video connection timed out");
+    }
+  }, 500);
   try {
+    pc = new RTCPeerConnection();
+    pc.addTransceiver("video", { direction: "recvonly" });
+    pc.ontrack = (e) => {
+      if (retrying || e.track.kind !== "video") return;
+      video = document.createElement("video");
+      video.autoplay = video.muted = video.playsInline = true;
+      video.srcObject = e.streams[0] ?? new MediaStream([e.track]);
+      container.replaceChildren(video);
+      if (video.requestVideoFrameCallback) {
+        const onFrame = () => {
+          if (retrying) return;
+          frameReceived();
+          frameHandle = video.requestVideoFrameCallback(onFrame);
+        };
+        frameHandle = video.requestVideoFrameCallback(onFrame);
+      }
+      video.play().catch(() => retry("video playback failed"));
+    };
+    pc.onconnectionstatechange = () => {
+      if (["failed", "disconnected"].includes(pc.connectionState)) {
+        retry("connection " + pc.connectionState);
+      }
+    };
     await pc.setLocalDescription(await pc.createOffer());
     await waitForIceGathering(pc);
-
+    if (retrying) return;
     const res = await fetch(STREAM_URL, {
       method: "POST",
       headers: { "Content-Type": "application/sdp" },
       body: pc.localDescription.sdp,
+      signal: abort.signal,
     });
-    if (!res.ok) {
-      // 404 = path "rover" not ready (rover not sending yet)
-      throw new Error(`WHEP ${res.status}: ${await res.text()}`);
-    }
-    await pc.setRemoteDescription({ type: "answer", sdp: await res.text() });
+    if (!res.ok) throw new Error(`WHEP ${res.status}`);
+    const answer = await res.text();
+    if (!retrying)
+      await pc.setRemoteDescription({ type: "answer", sdp: answer });
   } catch (err) {
     retry(err.message || err);
   }
@@ -165,8 +200,12 @@ function buildState() {
 let ws = null;
 
 function connectBackend() {
+  connection.backend = "connecting";
+  renderConnectionStatus();
   ws = new WebSocket(BACKEND_WS_URL);
   ws.onopen = () => {
+    connection.backend = "connected";
+    renderConnectionStatus();
     console.info("[backend] connected");
     sendState();
   };
@@ -180,6 +219,7 @@ function connectBackend() {
     if (msg.type === "status") showStatus(msg.rover);
   };
   ws.onclose = () => {
+    connection.backend = "disconnected";
     showStatus(null);
     setTimeout(connectBackend, WS_RETRY_MS);
   };
@@ -190,28 +230,72 @@ function sendState(state = buildState()) {
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(state));
 }
 
-// ------------------------------------------------------------------ status dot
-const statusEl = document.getElementById("status");
-const linkEl = document.getElementById("link-info");
-const ARM_MODES = ["idle", "jog", "sequence", "stopped"];
+// ------------------------------------------------------------------ connection status
+const connection = {
+  backend: "connecting",
+  rover: null,
+  lastStatus: 0,
+  video: "connecting",
+  videoLabel: "connecting",
+};
+
+function setVideoStatus(state, label) {
+  if (connection.video === state && connection.videoLabel === label) return;
+  connection.video = state;
+  connection.videoLabel = label;
+  renderConnectionStatus();
+}
 
 function showStatus(rover) {
-  let state, text;
-  if (!rover) {
-    state = "idle";
-    text = "backend offline";
-  } else if (!rover.link) {
-    state = "error";
-    text = "rover not responding";
-  } else {
-    state = "ok";
-    const rtt = rover.rtt_ms == null ? "–" : `${Math.round(rover.rtt_ms)} ms`;
-    const arm = ARM_MODES[rover.arm_mode] ?? "?";
-    text = `rover ${rtt} · arm ${arm}${rover.paused ? " · PAUSED" : ""}`;
-  }
-  statusEl.dataset.state = state;
-  statusEl.title = text;
-  linkEl.textContent = text;
+  connection.rover = rover;
+  connection.lastStatus = performance.now();
+  renderConnectionStatus();
+}
+
+function renderConnectionStatus() {
+  const backendUp = connection.backend === "connected";
+  const roverUp =
+    backendUp &&
+    connection.rover?.link &&
+    performance.now() - connection.lastStatus <= 1500;
+  const badge = (id, state, text) => {
+    const el = document.getElementById(id);
+    el.dataset.state = state;
+    if (el.textContent !== text) el.textContent = text;
+  };
+  badge(
+    "backend-status",
+    backendUp
+      ? "ok"
+      : connection.backend === "connecting"
+        ? "connecting"
+        : "error",
+    `Backend: ${connection.backend}`,
+  );
+  const rtt = connection.rover?.rtt_ms;
+  badge(
+    "rover-status",
+    roverUp ? "ok" : "error",
+    roverUp
+      ? `Rover: online${Number.isFinite(rtt) ? ` · ${Math.round(rtt)} ms` : ""}${connection.rover.paused ? " · paused" : ""}`
+      : backendUp
+        ? "Rover: not responding"
+        : "Rover: unknown",
+  );
+  badge("video-status", connection.video, `Video: ${connection.videoLabel}`);
+  let message;
+  if (!backendUp)
+    message =
+      connection.backend === "connecting"
+        ? "Controls unavailable—connecting to backend"
+        : "Controls unavailable—backend disconnected";
+  else if (!roverUp) message = "Commands aren’t confirmed—rover not responding";
+  else if (connection.rover.paused) message = "Rover paused";
+  else if (connection.video !== "ok")
+    message = "Video offline—controls available";
+  else message = "Controls available";
+  const hint = document.getElementById("connection-message");
+  if (hint.textContent !== message) hint.textContent = message;
 }
 
 // ------------------------------------------------------------------ input handling
@@ -419,6 +503,7 @@ function initGamepad() {
 
 // ------------------------------------------------------------------ start
 showStatus(null);
+setInterval(renderConnectionStatus, 500);
 updateCameraControls();
 initControls();
 initGamepad();

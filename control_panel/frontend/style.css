@@ -34,8 +34,9 @@ body {
   padding: var(--gap);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto; /* camera | video | tools */
-  grid-template-rows: 1fr auto; /* video | bottom dock */
+  grid-template-rows: auto minmax(0, 1fr) auto; /* video | bottom dock */
   grid-template-areas:
+    ". status ."
     "camera video side"
     ". dock .";
   gap: var(--gap);
@@ -142,32 +143,49 @@ body {
   gap: 0.5rem;
 }
 
-.status {
-  position: fixed;
-  top: 1.5rem;
-  right: 1.5rem;
-  width: 0.7rem;
-  height: 0.7rem;
+.connection-bar {
+  grid-area: status;
+  min-width: 0;
+  padding: 0.65rem 0.85rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.connection-badges {
+  display: flex;
+  justify-content: safe center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 0.5rem 2rem;
+}
+.connection-badge {
+  flex-shrink: 0;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.connection-badge::before {
+  content: "";
+  flex: 0 0 0.5rem;
+  height: 0.5rem;
   border-radius: 50%;
   background: var(--muted);
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6);
 }
-.link-info {
-  position: fixed;
-  top: 1.3rem;
-  right: 2.7rem;
-  font-size: 0.8rem;
+.connection-badge[data-state="ok"]::before { background: var(--ok); }
+.connection-badge[data-state="error"]::before { background: var(--brake); }
+.connection-badge[data-state="connecting"]::before { background: var(--accent); }
+#connection-message {
+  text-align: center;
+  margin: 0.45rem 0 0;
   color: var(--muted);
-  pointer-events: none;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
 }
 .btn {
-  touch-action: none; /* hold buttons: no scroll/zoom stealing the pointer */
-}
-.status[data-state="ok"] {
-  background: var(--ok);
-}
-.status[data-state="error"] {
-  background: var(--brake);
+  touch-action: none;
 }
 
 .btn {
@@ -235,8 +253,9 @@ body {
     padding: 2.75rem 0.5rem 0.5rem;
     gap: 0.5rem;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-rows: minmax(18rem, 55dvh) auto;
+    grid-template-rows: auto minmax(18rem, 55dvh) auto;
     grid-template-areas:
+      ". status ."
       "camera video side"
       ". dock .";
   }
