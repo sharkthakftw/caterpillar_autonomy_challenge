@@ -24,6 +24,7 @@ from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 from rover_interfaces.msg import ArmJog, ArmStatus
 from rover_interfaces.srv import RunSequence
 from std_srvs.srv import Trigger
+from sensor_msgs.msg import JointState
 
 from . import protocol as proto
 from .params import param
@@ -68,6 +69,8 @@ class TeleopBridge(Node):
 
         # ---- ROS
         self.cmd_pub = self.create_publisher(Twist, "/cmd_vel", OUT_QOS)
+        self.camera_angle = 90.0
+        self.camera_pub = self.create_publisher(JointState, "/camera/joint_commands", OUT_QOS)
         self.jog_pub = self.create_publisher(ArmJog, "/arm/jog", OUT_QOS)
         self.create_subscription(ArmStatus, "/arm/status", self.on_arm_status, IN_QOS)
         self.seq_client = self.create_client(RunSequence, f"{arm_ns}/run_sequence")
@@ -169,6 +172,16 @@ class TeleopBridge(Node):
         jog.names = self.jog_joints
         jog.velocity = [state["shoulder"], state["wrist"]] if active else [0.0, 0.0]
         self.jog_pub.publish(jog)
+
+        # Absolute targets make retransmission idempotent: held keys and repeated
+        # packets never produce extra steps. Hold the last position on link loss.
+        if active and state["camera"] is not None:
+            self.camera_angle = float(state["camera"])
+        camera = JointState()
+        camera.header.stamp = self.get_clock().now().to_msg()
+        camera.name = ["camera"]
+        camera.position = [self.camera_angle]
+        self.camera_pub.publish(camera)
 
     # ------------------------------------------------------------ arm services (async)
     def call_sequence(self, name):

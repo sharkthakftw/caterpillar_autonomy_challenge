@@ -130,6 +130,7 @@ class HardwareInterface(Node):
 
         self.create_subscription(DriveCommand, "/drive/command", self.on_drive, IN_QOS)
         self.create_subscription(JointState, "/arm/joint_commands", self.on_joints, IN_QOS)
+        self.create_subscription(JointState, "/camera/joint_commands", self.on_joints, IN_QOS)
         self.create_timer(1.0 / self.rate_hz, self.tick)
         if self.dry_run:
             self.create_timer(1.0, self.log_dry_run)

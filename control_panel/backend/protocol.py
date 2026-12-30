@@ -4,7 +4,7 @@ KEEP IN SYNC: identical copy in rover_ws/src/rover_teleop/rover_teleop/protocol.
 
 Control packet  laptop -> rover   (sent at a fixed rate, every packet is the FULL state)
     magic     2s   b"RC"
-    version   B    1
+    version   B    2
     seq       I    increases by 1 per packet (wraps at 2^32)
     drive_x   b    -100..100   forward(+) / back(-)
     drive_z   b    -100..100   turn left(+) / right(-)
@@ -13,11 +13,12 @@ Control packet  laptop -> rover   (sent at a fixed rate, every packet is the FUL
     buttons   B    bit0 brake (held), bit1 paused (latched)
     tool_id   B    0 none, 1 dig, 2 dump, 3 neutral
     tool_seq  B    increments on every tool button press (rover acts when it changes)
-    = 14 bytes
+    camera    B    target degrees: 0, 45, 90, 135, 180; 255 = hold
+    = 15 bytes
 
 Status packet  rover -> laptop  (sent at ~10 Hz to the address control packets come from)
     magic     2s   b"RS"
-    version   B    1
+    version   B    2
     last_seq  I    newest control seq applied (lets the laptop measure round-trip time)
     flags     B    bit0 paused, bit1 arm sequence running
     arm_mode  B    rover_interfaces/ArmStatus mode (255 = unknown)
@@ -28,10 +29,10 @@ Status packet  rover -> laptop  (sent at ~10 Hz to the address control packets c
 
 import struct
 
-VERSION = 1
+VERSION = 2
 
 CONTROL_MAGIC = b"RC"
-CONTROL_FMT = "<2sBIbbbbBBB"
+CONTROL_FMT = "<2sBIbbbbBBBB"
 CONTROL_SIZE = struct.calcsize(CONTROL_FMT)
 
 STATUS_MAGIC = b"RS"
@@ -54,18 +55,18 @@ def _i8(v):
     return max(-100, min(100, int(round(v))))
 
 
-def pack_control(seq, drive_x, drive_z, shoulder, wrist, brake, paused, tool_id, tool_seq):
+def pack_control(seq, drive_x, drive_z, shoulder, wrist, brake, paused, tool_id, tool_seq, camera=255):
     buttons = (BTN_BRAKE if brake else 0) | (BTN_PAUSED if paused else 0)
     return struct.pack(CONTROL_FMT, CONTROL_MAGIC, VERSION, seq & 0xFFFFFFFF,
                        _i8(drive_x), _i8(drive_z), _i8(shoulder), _i8(wrist),
-                       buttons, tool_id & 0xFF, tool_seq & 0xFF)
+                       buttons, tool_id & 0xFF, tool_seq & 0xFF, int(camera) if camera in (0, 45, 90, 135, 180) else 255)
 
 
 def unpack_control(data):
     """Returns a dict, or None if the packet is not a valid control packet."""
     if len(data) != CONTROL_SIZE:
         return None
-    magic, ver, seq, dx, dz, sh, wr, buttons, tool_id, tool_seq = struct.unpack(CONTROL_FMT, data)
+    magic, ver, seq, dx, dz, sh, wr, buttons, tool_id, tool_seq, camera = struct.unpack(CONTROL_FMT, data)
     if magic != CONTROL_MAGIC or ver != VERSION:
         return None
     return {
@@ -78,6 +79,7 @@ def unpack_control(data):
         "paused": bool(buttons & BTN_PAUSED),
         "tool": TOOLS.get(tool_id, ""),
         "tool_seq": tool_seq,
+        "camera": camera if camera in (0, 45, 90, 135, 180) else None,
     }
 
 

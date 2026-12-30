@@ -29,17 +29,17 @@ hardware_interface:
       arm_time_s: 3.0           # hold center this long after start so the ESCs arm
       timeout_s: 0.3            # no /drive/command for this long -> center (stop)
 
-    # ---------------------------------------------------------------- arm servos
-    # Lists follow the order of joints.names; names must match arm_controller's joint_names.
+    # ---------------------------------------------------------------- arm + camera servos
+    # Lists follow joints.names; camera is controlled separately from the arm.
     joints:
-      num_joints: 2
-      names: ["shoulder", "wrist"]
-      channels: [0, 1]
-      min_deg: [0.0, 0.0]          # hard limits (keep equal to or wider than arm_controller's)
-      max_deg: [180.0, 180.0]
-      servo_range_deg: [180.0, 180.0]  # angle the servo sweeps between pulse_min_us and pulse_max_us
-      pulse_min_us: [500.0, 500.0]     # pulse at 0 deg
-      pulse_max_us: [2500.0, 2500.0]   # pulse at servo_range_deg
-      invert: [false, false]
+      num_joints: 3
+      names: ["shoulder", "wrist", "camera"]
+      channels: [0, 1, 2]
+      min_deg: [0.0, 0.0, 0.0]          # hard limits (keep equal to or wider than arm_controller's)
+      max_deg: [180.0, 180.0, 180.0]
+      servo_range_deg: [180.0, 180.0, 180.0]  # angle the servo sweeps between pulse_min_us and pulse_max_us
+      pulse_min_us: [500.0, 500.0, 500.0]     # pulse at 0 deg
+      pulse_max_us: [2500.0, 2500.0, 2500.0]   # pulse at servo_range_deg
+      invert: [false, false, true]
       timeout_s: 0.0               # 0 = hold last angle forever if commands stop
       release_on_timeout: false    # true = cut the servo signal (arm goes limp) after timeout_s

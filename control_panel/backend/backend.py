@@ -39,7 +39,7 @@ class Bridge:
 
         self.lock = threading.Lock()
         self.state = dict(drive_x=0.0, drive_z=0.0, shoulder=0.0, wrist=0.0,
-                          brake=True, paused=False, tool_id=0, tool_seq=0)
+                          brake=True, paused=False, tool_id=0, tool_seq=0, camera=255)
         self.state_time = 0.0          # last browser message (monotonic)
         self.browser_was_live = False
         # start from the ms clock so a restarted backend is always "newer" to the rover
@@ -80,6 +80,7 @@ class Bridge:
                 wrist=num(arm.get("wrist")) * 100,
                 brake=bool(msg.get("brake")),
                 paused=bool(msg.get("paused")),
+                camera=msg.get("camera") if msg.get("camera") in (0, 45, 90, 135, 180) else 255,
                 tool_id=proto.TOOL_IDS.get(tool.get("name"), 0),
                 tool_seq=int(tool.get("seq") or 0) & 0xFF,
             )
@@ -93,7 +94,7 @@ class Bridge:
             s = dict(self.state)
             live = now - self.state_time <= self.ws_timeout
             if not live:
-                s.update(drive_x=0, drive_z=0, shoulder=0, wrist=0, brake=True)
+                s.update(drive_x=0, drive_z=0, shoulder=0, wrist=0, brake=True, camera=255)
             if live != self.browser_was_live:
                 log.info("browser %s", "connected - forwarding input" if live
                          else "quiet - motion zeroed")
@@ -104,7 +105,7 @@ class Bridge:
             while len(self.sent_times) > 500:
                 self.sent_times.popitem(last=False)
         data = proto.pack_control(seq, s["drive_x"], s["drive_z"], s["shoulder"], s["wrist"],
-                                  s["brake"], s["paused"], s["tool_id"], s["tool_seq"])
+                                  s["brake"], s["paused"], s["tool_id"], s["tool_seq"], s["camera"])
         try:
             self.sock.sendto(data, self.rover)
         except OSError as e:

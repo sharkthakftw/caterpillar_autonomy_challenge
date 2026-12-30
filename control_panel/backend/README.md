@@ -39,3 +39,16 @@ Options: `--rover-port 9100`, `--ws-port 8765`, `--rate 50` (packets/s), `--ws-t
 - If the backend itself stops, the rover's watchdog stops everything within 250 ms.
 
 `protocol.py` must stay identical to `rover_ws/src/rover_teleop/rover_teleop/protocol.py`.
+
+### Connection indicators
+
+The panel shows backend (WebSocket), rover (fresh UDP status), and video
+(received frames) separately above the stream. Rover status becomes unknown
+when the backend disconnects and not responding when status updates go stale
+for 1.5 seconds. Video retries after 3 seconds without new frames, or after
+10 seconds without an initial frame. Status messages do not disable or change
+controls; the existing rover and backend watchdogs still govern motion.
+
+Run frontend connection checks with:
+`node --test control_panel/frontend/tests/connection-status.test.cjs`
+(from the repository root).

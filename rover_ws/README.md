@@ -108,3 +108,22 @@ ros2 topic pub -r 20 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.3}}"   # d
 - `rover_hardware` is named that way because `hardware_interface` is already a ros2_control package.
 - This `arm_controller` (Python) replaces the old Airawat C++ one. Don't put both in the same workspace.
 - `protocol.py` in `rover_teleop` must stay identical to the laptop's `backend/protocol.py`.
+
+### Camera pan (PCA9685 channel 2)
+
+The camera starts centered at servo angle 90°. Press **Q / Cam Left** or
+**E / Cam Right** once per 45° step; **C / Center** returns to center.
+The five servo targets are 0°, 45°, 90°, 135°, 180° (−90° to +90° relative
+to center). Holding a key does not repeat steps. The display shows the commanded
+target, not measured position. Pause blocks camera inputs; link loss holds position.
+A page reload sends a center target when the backend connects; left/right controls are immediately available.
+
+Camera commands use `/camera/joint_commands` independently of arm sequences.
+The third entry in each `joints` array in `hardware_interface.yaml` configures
+the camera; set the third `invert` entry to `true` if left/right is reversed by
+the mounting. Pulse endpoints default to 500–2500 µs for 0–180°; adjust them
+to the servo's supported range.
+
+This uses UDP protocol version 2: deploy both the laptop backend/frontend and
+rover changes together. Rebuild the rover workspace with `colcon build --symlink-install`,
+source `install/setup.bash`, and restart the rover launch and laptop backend.
