@@ -97,6 +97,7 @@ const HOLD = new Set([
   "wrist_down",
 ]);
 // One-shot tool commands: each press runs that arm sequence on the rover.
+const CAMERA = new Set(["camera_left", "camera_right", "camera_center"]);
 const TOOLS = new Set(["dig", "dump", "neutral"]);
 
 const KEYMAP = {
@@ -115,6 +116,9 @@ const KEYMAP = {
   KeyJ: "dig",
   KeyK: "dump",
   KeyL: "neutral",
+  KeyQ: "camera_left",
+  KeyE: "camera_right",
+  KeyC: "camera_center",
   KeyP: "pause", // toggles
 };
 
@@ -124,6 +128,8 @@ let padHeld = new Set();
 const ZERO_AXES = { x: 0, z: 0, shoulder: 0, wrist: 0 };
 let axes = ZERO_AXES;
 let paused = false;
+let cameraAngle = 90;
+let cameraCommand = null;
 let tool = { name: "", seq: 0 }; // seq increments per press; the rover acts on a change
 
 /** Full control state. Every message carries everything, so a lost one never matters. */
@@ -150,6 +156,7 @@ function buildState() {
     brake,
     paused,
     tool,
+    camera: cameraCommand,
   };
 }
 
@@ -225,10 +232,26 @@ function updateControls() {
   setActive("wrist_up", arm.wrist > 0);
   setActive("wrist_down", arm.wrist < 0);
   setActive("brake", state.brake);
+  const held = new Set([...keysHeld, ...pointersHeld.values(), ...padHeld]);
+  CAMERA.forEach((command) => setActive(command, !paused && held.has(command)));
   sendState(state);
 }
 
 function action(command) {
+  if (CAMERA.has(command)) {
+    if (paused) return;
+    cameraAngle =
+      command === "camera_center"
+        ? 90
+        : Math.max(
+            0,
+            Math.min(180, cameraAngle + (command === "camera_left" ? -45 : 45)),
+          );
+    cameraCommand = cameraAngle;
+    document.getElementById("camera-angle").textContent =
+      `Target: ${cameraAngle - 90}°`;
+    return;
+  }
   if (TOOLS.has(command)) {
     tool = { name: command, seq: (tool.seq + 1) & 0xff };
     setActive(command, true);
@@ -243,16 +266,18 @@ function releaseAll() {
   keysHeld.clear();
   pointersHeld.clear();
   resetPad();
+  updateControls();
 }
 
 function initControls() {
   document.querySelectorAll("button[data-command]").forEach((btn) => {
     const command = btn.dataset.command;
-    if (HOLD.has(command)) {
+    if (HOLD.has(command) || CAMERA.has(command)) {
       // drive / arm / brake buttons work while the mouse (or finger) is held down
       btn.addEventListener("pointerdown", (e) => {
         btn.setPointerCapture(e.pointerId);
         pointersHeld.set(e.pointerId, command);
+        if (CAMERA.has(command)) action(command);
         updateControls();
       });
       const up = (e) => {
@@ -276,8 +301,8 @@ function initControls() {
     if (!command) return;
     e.preventDefault();
     if (e.repeat) return;
-    if (HOLD.has(command)) keysHeld.add(command);
-    else action(command);
+    if (HOLD.has(command) || CAMERA.has(command)) keysHeld.add(command);
+    if (!HOLD.has(command)) action(command);
     updateControls();
   });
   window.addEventListener("keyup", (e) => {
@@ -315,6 +340,9 @@ const PAD_BUTTONS = {
   2: "dig", // X
   3: "dump", // Y
   1: "neutral", // B
+  4: "camera_left", // LB
+  5: "camera_right", // RB
+  11: "camera_center", // R3 (right stick click)
   9: "pause", // Start
   12: "up", // d-pad drives too
   13: "down",

@@ -1,11 +1,10 @@
-
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Control panel</title>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=camera-press-3" />
   </head>
 
   <body>
@@ -17,6 +16,22 @@
         data-state="idle"
         title="backend offline"
       ></span>
+
+      <aside class="camera-panel" aria-label="Camera pan">
+        <div class="side-group">
+          <button class="btn" data-command="camera_left">
+            Left <kbd>Q</kbd>
+          </button>
+          <button class="btn" data-command="camera_center">
+            Center <kbd>C</kbd>
+          </button>
+          <button class="btn" data-command="camera_right">
+            Right <kbd>E</kbd>
+          </button>
+        </div>
+        <div class="divider horizontal" aria-hidden="true"></div>
+        <output id="camera-angle" aria-live="polite">Target: 0°</output>
+      </aside>
 
       <section class="video" id="video" aria-label="Rover camera">
         <p class="placeholder">no stream configured</p>
@@ -36,10 +51,18 @@
         <div class="divider" aria-hidden="true"></div>
 
         <div class="group" role="group" aria-label="Arm">
-          <button class="btn wide" data-command="shoulder_up">Shoulder Up <kbd>↑</kbd></button>
-          <button class="btn wide" data-command="shoulder_down">Shoulder Down <kbd>↓</kbd></button>
-          <button class="btn wide" data-command="wrist_up">Wrist Up <kbd>←</kbd></button>
-          <button class="btn wide" data-command="wrist_down">Wrist Down <kbd>→</kbd></button>
+          <button class="btn wide" data-command="shoulder_up">
+            Shoulder Up <kbd>↑</kbd>
+          </button>
+          <button class="btn wide" data-command="shoulder_down">
+            Shoulder Down <kbd>↓</kbd>
+          </button>
+          <button class="btn wide" data-command="wrist_up">
+            Wrist Up <kbd>←</kbd>
+          </button>
+          <button class="btn wide" data-command="wrist_down">
+            Wrist Down <kbd>→</kbd>
+          </button>
         </div>
       </nav>
 
@@ -47,15 +70,19 @@
         <div class="side-group" role="group" aria-label="Tool">
           <button class="btn" data-command="dig">Dig <kbd>J</kbd></button>
           <button class="btn" data-command="dump">Dump <kbd>K</kbd></button>
-          <button class="btn" data-command="neutral">Neutral <kbd>L</kbd></button>
+          <button class="btn" data-command="neutral">
+            Neutral <kbd>L</kbd>
+          </button>
         </div>
 
         <div class="divider horizontal" aria-hidden="true"></div>
 
-        <button class="btn pause" data-command="pause">Pause <kbd>P</kbd></button>
+        <button class="btn pause" data-command="pause">
+          Pause <kbd>P</kbd>
+        </button>
       </aside>
     </main>
 
-    <script src="main.js" defer></script>
+    <script src="main.js?v=camera-gamepad-4" defer></script>
   </body>
 </html>

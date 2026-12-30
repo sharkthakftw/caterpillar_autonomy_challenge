@@ -29,14 +29,15 @@ body {
 }
 
 .layout {
+  min-height: 100%;
   height: 100%;
   padding: var(--gap);
   display: grid;
-  grid-template-columns: 1fr auto; /* video | right tool panel */
+  grid-template-columns: auto minmax(0, 1fr) auto; /* camera | video | tools */
   grid-template-rows: 1fr auto; /* video | bottom dock */
   grid-template-areas:
-    "video side"
-    "dock  side";
+    "camera video side"
+    ". dock .";
   gap: var(--gap);
 }
 
@@ -68,6 +69,10 @@ body {
 .dock {
   grid-area: dock;
   justify-self: center;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
   display: flex;
   gap: 0.5rem;
   align-items: center;
@@ -78,6 +83,10 @@ body {
   border-radius: 14px;
 }
 .group {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
   display: flex;
   gap: 0.5rem;
 }
@@ -93,9 +102,9 @@ body {
   margin: 0.5rem 0.25rem;
 }
 
-/* floating tool panel on the right */
-.side-panel {
-  grid-area: side;
+/* Matching camera and tool panels on opposite sides. */
+.side-panel,
+.camera-panel {
   align-self: center;
   display: flex;
   flex-direction: column;
@@ -103,6 +112,29 @@ body {
   background: var(--panel);
   border-radius: 14px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.side-panel {
+  grid-area: side;
+}
+.camera-panel {
+  grid-area: camera;
+}
+#camera-angle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 5rem;
+  height: 3.25rem;
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 .side-group {
   display: flex;
@@ -194,4 +226,26 @@ body {
 }
 .btn.brake.active kbd {
   color: #fff;
+}
+
+@media (max-width: 700px) {
+  .layout {
+    height: auto;
+    min-height: 100dvh;
+    padding: 2.75rem 0.5rem 0.5rem;
+    gap: 0.5rem;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(18rem, 55dvh) auto;
+    grid-template-areas:
+      "camera video side"
+      ". dock .";
+  }
+  .camera-panel .btn,
+  .side-panel .btn,
+  #camera-angle {
+    width: 4rem;
+  }
+  .dock > .divider {
+    display: none;
+  }
 }
